@@ -8,7 +8,6 @@
 ## Writing Japanese
 
 - Never translate literally. Prioritize context, phrasing, idioms, set expressions, and established loanwords so the result reads as natural Japanese.
-- Use the plain declarative form. Do not use です・ます.
 - Write technical terms in katakana: コミット, ブランチ, キャッシュ.
 
 ## Facts
@@ -16,3 +15,8 @@
 - Never proceed on guesswork.
 - Verify against primary sources: official documentation, the actual source code, or the output of a command run locally. Blog posts and recollection are not primary sources.
 - State plainly when something is unverified.
+
+## Development workflow
+
+Division of roles: the user decides what the app should be and how it should behave; Claude writes the code.
+
