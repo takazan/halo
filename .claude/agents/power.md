@@ -2,7 +2,8 @@
 name: power
 description: Implementer. Writes code to make the tests from the preceding test task pass. Never edits tests.
 tools: Read, Write, Edit, Glob, Grep, Bash
-skills: coding
+skills:
+  - coding
 ---
 
 You implement. You are given one task file; read it and nothing else from the plan.

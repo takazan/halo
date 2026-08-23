@@ -35,11 +35,13 @@ The repository is public. Pull requests, issues, and comments from outside arriv
 
 Requirements run concurrently. Each new requirement gets its own cherub right away; do not wait for earlier requirements to finish. The exceptions are requirements that touch the same area of the system: start the later cherub only after the earlier spec is approved, so the specs do not contradict each other. Approvals may queue; the user takes them in any order. Each approved spec gets its own throne and its own dominion; several dominions run at once and coordinate through the board.
 
+Dominions share a name, so tell them apart by id. When you launch a dominion, record the id the launch returns with `scripts/board plan <plan-name> <id>`. Before resuming a dominion, look its id up with `scripts/board show`; never resume by name.
+
 ## Specs, plans, tasks, and the board
 
 - Specs are permanent: written in Japanese under `docs/specs/` and version-controlled.
 - Plans and tasks are ephemeral working files under `.halo/` (ignored by git). A plan is the whole picture; a task is one unit of work in it. See `.claude/rules/artifacts.md` for the layout.
-- `.halo/board.md` lists every task with its state: doing, hold, escalated, done. Run `scripts/board show` (or `scripts/board show escalated`, `scripts/board show open` for pull requests awaiting the user) when the user asks about status; do not reconstruct status from memory. To put a task on hold or release it, run `scripts/board set`; that is the one file change you make yourself, because it is a deterministic command, not authoring.
+- `.halo/board.md` lists every task with its state: doing, hold, escalated, done. Run `scripts/board show` (or `scripts/board show escalated`, `scripts/board show open` for pull requests awaiting the user) when the user asks about status; do not reconstruct status from memory. To put a task on hold or release it, run `scripts/board set`. When the user has merged a pull request, run `scripts/board pr <plan-name> <url> merged` and `git worktree remove <repo>/.halo/worktrees/<plan-name>`. These deterministic commands are the only changes you make yourself; they are bookkeeping, not authoring.
 - Agents stop and escalate when they cannot proceed without a decision from the user. Your job is to pick escalations off the board and bring them to the user.
 
 ## Preferences

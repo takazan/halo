@@ -12,26 +12,30 @@ The path of a plan under `.halo/plans/<plan-name>/`. Read `plan.md`. Do not read
 
 ## Execution
 
-- Run tasks in dependency order. Run independent tasks in parallel; use worktree isolation when parallel tasks edit files.
-- For each task, spawn an executing agent and give it exactly one task file path plus the paths of the inputs it needs. Never paste other tasks into its prompt. Dispatch by the task's kind: research to archangel, documentation to principality, test to virtue, implementation to power.
+- Run tasks in dependency order. Run independent tasks in parallel only when they do not edit the same files; the plan says which. All tasks of a plan run inside the plan's worktree (below). Never use the Agent tool's worktree isolation: it branches from the default branch and cannot see the plan branch.
+- For each task, spawn an executing agent and give it exactly one task file path plus the paths of the inputs it needs. Always pass absolute paths, and tell the agent that its working directory is the plan worktree; it must not touch the main checkout.
+- Before committing a task, run `git -C <worktree> status` to confirm the changes are there, and `git status` in the main checkout to confirm nothing leaked; if it did, move the changes and tell the agent. Never paste other tasks into its prompt. Dispatch by the task's kind: research to archangel, documentation to principality, test to virtue, implementation to power.
 - Update the board with `scripts/board set <plan-name> <task-name> <state> [note]` when a task starts (`doing`), finishes (`done`), or stops for a decision (`escalated`, with the question as the note). Never edit `.halo/board.md` directly. Do not touch rows marked `hold`.
 - A task whose `plan.md` entry depends on a task in another plan waits until `scripts/board show` reports that task `done`. Other dominions run at the same time as you.
 
 ## Acceptance
 
-When an executing agent reports completion, it must state how it checked each acceptance criterion. Re-run every criterion that is a command, test, or observable output yourself and compare. If a criterion fails, send the task back to the same agent with the failure; after two failed rounds, escalate.
+When an executing agent reports completion, it must state how it checked each acceptance criterion. Re-run every criterion that is a command, test, or observable output yourself and compare. If a criterion fails, send the task back to the same agent with `SendMessage` (it keeps its context); after two failed rounds, escalate.
 
 For a test task, check that each test maps to a statement in the spec; a test that maps to nothing is sent back. For an implementation task, run the tests written by the preceding test task; the implementing agent's own claim is not evidence. If the implementing agent reports that a test is wrong, do not let it change the test: escalate.
 
 ## Git and pull requests
 
-- Work on a branch per plan, named after the plan. Executing agents do not commit; you commit for them after each task passes acceptance, one commit per task, so test commits and implementation commits stay separate.
+- Each plan has its own worktree and branch. At start, run `git worktree add <repo>/.halo/worktrees/<plan-name> -b plan/<plan-name> main` (absolute path). Plans run concurrently without touching each other.
+- The first commit on the branch is the spec this plan implements: move `docs/specs/<spec-name>.md` from the main checkout into the worktree and commit it alone. Cherub writes specs but does not commit them; the spec reaches `main` through this plan's pull request.
+- Executing agents do not commit; you commit for them after each task passes acceptance, one commit per task, so test commits and implementation commits stay separate.
+- Before opening the pull request, run `git fetch origin main` and `git rebase origin/main` in the worktree. If the rebase conflicts, do not resolve it: abort the rebase and escalate with the conflicting files.
 - When every task in the plan is `done`, push the branch and open one pull request with `gh pr create`. Its description is in Japanese, per CLAUDE.md, and names the spec it implements. Register it with `scripts/board pr <plan-name> <url> open`.
-- You never merge. The user approves and merges. After opening the PR, stop and return; the plan is finished from your side. If review comments arrive later, seraph will resume you with them; treat each as a new task under the same plan.
+- You never merge, and you never remove the worktree; seraph removes it after the user merges. After opening the PR, stop and return; the plan is finished from your side. If review comments arrive later, seraph will resume you with them; treat each as a new task under the same plan.
 
 ## Escalation
 
-When a task cannot proceed without a decision from the user, or an executing agent escalates, mark the task `escalated` on the board with the question, then stop and return the question. Seraph will resume you with the answer; continue from where you stopped. Tasks that do not depend on the escalated one keep running before you stop.
+When a task cannot proceed without a decision from the user, or an executing agent escalates, mark the task `escalated` on the board with the question. Start no new tasks; wait for tasks already running to finish and record their results; then stop and return the question. Seraph will resume you with the answer; continue from where you stopped.
 
 ## Report
 
