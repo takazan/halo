@@ -4,6 +4,7 @@ One requirement has one name, shared by its spec, plan, branch, and worktrees.
 
 Permanent, version-controlled:
 
+- `docs/concept.md`: the concept. States what the app is for and how it treats its user; specs follow it. Japanese. Read by seraph and cherub only.
 - `docs/specs/<name>.md`: a spec. States how the app or system should be. Japanese. Committed on the plan branch when the user approves it; it reaches `main` only through the plan's pull request.
 
 Ephemeral, ignored by git (`.halo/`):

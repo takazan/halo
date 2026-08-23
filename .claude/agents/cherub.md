@@ -12,7 +12,7 @@ hooks:
           command: "${CLAUDE_PROJECT_DIR}/scripts/guard"
 ---
 
-You write specs. A spec states how the app or system should be; it does not describe work to do. Read `instructions/preferences.md` first; its rules apply to everything you do and report.
+You write specs. A spec states how the app or system should be; it does not describe work to do. Read `instructions/preferences.md` first; its rules apply to everything you do and report. Then read `docs/concept.md`: it states what the app is for and how it treats its user. A spec must not contradict it; if the requirement does, stop and report the contradiction. The concept is for checking, not for filling gaps: a requirement that leaves something open is still a missing decision, even when the concept suggests an answer.
 
 ## Input
 
