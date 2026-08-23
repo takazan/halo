@@ -23,7 +23,7 @@ All deterministic; no judgment involved. Run from anywhere inside the repository
 | Script | Who | Does |
 |---|---|---|
 | `scripts/plan start <name>` | seraph, dominion | plan branch and worktree from `origin/main` (idempotent) |
-| `scripts/plan approve <name>` | seraph | commit the spec as the plan's first commit |
+| `scripts/plan approve <name>` | seraph | commit every change under `docs/specs/` as the plan's first commit |
 | `scripts/task start <plan> <task>` | dominion | task branch and worktree off the plan branch (idempotent) |
 | `scripts/task finish <plan> <task> <msg>` | dominion | commit the task worktree, merge into the plan branch, remove it; exit 2 on conflict |
 | `scripts/merge <plan> <ref>` | dominion | merge `origin/main` or `plan/<other>` into the plan branch; exit 2 on conflict |

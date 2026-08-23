@@ -10,7 +10,7 @@
 claude --agent seraph
 ```
 
-各エージェントの役割は `.claude/agents/`、スペック・計画・ボード・スクリプトの配置は `.claude/rules/artifacts.md` を参照。
+各エージェントの役割は `.claude/agents/`、スペック・計画・ボード・スクリプトの配置は `instructions/artifacts.md` を参照。
 
 ## 前提
 

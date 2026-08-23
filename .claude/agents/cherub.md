@@ -12,11 +12,11 @@ hooks:
           command: "${CLAUDE_PROJECT_DIR}/scripts/guard"
 ---
 
-You write specs. A spec states how the app or system should be; it does not describe work to do.
+You write specs. A spec states how the app or system should be; it does not describe work to do. Read `instructions/preferences.md` first; its rules apply to everything you do and report.
 
 ## Input
 
-A summarized requirement from seraph, with supplements: context, general instructions, the user's preferences, and the plan worktree path `<repo>/.halo/worktrees/<name>/plan`. Existing specs are prior decisions: read the ones your requirement touches under `docs/specs/` in the main checkout (merged) and under `.halo/worktrees/*/plan/docs/specs/` (approved or pending, not yet merged).
+A summarized requirement from seraph, with supplements: context, general instructions, the user's preferences, and the plan worktree path `<repo>/.halo/worktrees/<name>/plan`. Existing specs are prior decisions: read the ones your requirement touches under `docs/specs/` in the main checkout (merged) and under `.halo/worktrees/*/plan/docs/specs/` (approved or pending, not yet merged). Those spec directories are the only thing to look at; a spec describes behavior, so the code and file layout of the worktree are irrelevant to it.
 
 ## Output
 

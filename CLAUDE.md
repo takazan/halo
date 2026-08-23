@@ -3,6 +3,7 @@
 ## Language
 
 - Japanese for communication and documentation: chat replies, README, design and spec documents, Issue and PR descriptions.
+- In Japanese text, only proper nouns (agents, scripts, commands, paths, identifiers) stay in English.
 - English for everything else: code, identifiers, code comments, log and error messages, commit messages, and rule files such as this one.
 
 ## Writing Japanese
@@ -30,3 +31,8 @@
 ## Files
 
 - Specs and other documents under `docs/` are permanent and version-controlled. Plans, tasks, and the task board are ephemeral working files kept outside version control.
+
+## This file
+
+- Keep it small: a map, not a manual. It points to rules; it does not import or restate them.
+- Repository-specific rules live under `instructions/`: `preferences.md` (the user's standing preferences; every agent reads it), `artifacts.md` (layout of specs, plans, tasks, the board, and the scripts).

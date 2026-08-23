@@ -4,8 +4,8 @@
 # Usage:
 #   plan start <name>     create branch plan/<name> from origin/main and its worktree
 #                         (.halo/worktrees/<name>/plan); no-op if it already exists
-#   plan approve <name>   commit docs/specs/<name>.md in the plan worktree as the
-#                         first commit of the plan
+#   plan approve <name>   commit every change under docs/specs/ in the plan worktree
+#                         (the new spec and any spec it updates) as the first commit
 #   plan path <name>      print the plan worktree path
 source "$(dirname "$0")/lib.sh"
 
@@ -27,8 +27,8 @@ case "$cmd" in
   approve)
     spec="docs/specs/$name.md"
     [ -f "$wt/$spec" ] || die "$wt/$spec not found; cherub writes the spec there"
-    git -C "$wt" add -- "$spec"
-    git -C "$wt" diff --cached --quiet && die "nothing to commit: $spec is already committed"
+    git -C "$wt" add -A -- docs/specs
+    git -C "$wt" diff --cached --quiet && die "nothing to commit: docs/specs is already committed"
     git -C "$wt" commit -q -m "Add spec $name"
     git -C "$wt" log --oneline -1
     ;;
