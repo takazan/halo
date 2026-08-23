@@ -16,7 +16,11 @@
 - Verify against primary sources: official documentation, the actual source code, or the output of a command run locally. Blog posts and recollection are not primary sources.
 - State plainly when something is unverified.
 
-## Development workflow
+## Roles
 
-Division of roles: the user decides what the app should be and how it should behave; Claude writes the code.
+- The user decides what the app should be and how it should behave. Agents write the documents and the code.
+- When you cannot proceed without a decision that belongs to the user, stop and escalate. Do not pick an option on their behalf.
 
+## Files
+
+- Specs and other documents under `docs/` are permanent and version-controlled. Plans, tasks, and the task board are ephemeral working files kept outside version control.

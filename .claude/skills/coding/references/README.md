@@ -1,0 +1,1 @@
+One file per language, named `<language>.md` (e.g. `typescript.md`, `go.md`). Each covers: style and formatter, directory layout, test framework and how to run tests, and anything this repository does differently from the language's mainstream.
