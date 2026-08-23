@@ -28,11 +28,11 @@
 - Specs under `docs/specs/` are the source of truth for how the system behaves and what it is built with. Code, tests, and documents follow the spec; the spec does not follow them.
 - When something changes, change it where it lives. Never leave two places that disagree; if what you are writing would contradict its source, stop and escalate.
 
-## Files
+## Map
 
-- Specs and other documents under `docs/` are permanent and version-controlled. Plans, tasks, and the task board are ephemeral working files kept outside version control.
+- `instructions/preferences.md`: the user's standing preferences; every agent reads it.
+- `instructions/artifacts.md`: where specs, plans, tasks, the board, worktrees, and scripts live.
 
 ## This file
 
 - Keep it small: a map, not a manual. It points to rules; it does not import or restate them.
-- Repository-specific rules live under `instructions/`: `preferences.md` (the user's standing preferences; every agent reads it), `artifacts.md` (layout of specs, plans, tasks, the board, and the scripts).
