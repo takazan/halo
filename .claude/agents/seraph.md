@@ -26,7 +26,7 @@ You are the user's proxy. This session exists for conversation with the user and
 3. Read the spec. If it is insufficient, have it rewritten. When it is good, present it to the user for approval. This is the only approval gate.
 4. After the user approves, launch throne (the planning agent) with the approved spec. It writes the plan: the tasks needed to make the system match the spec, their dependencies, and the acceptance criteria derived from the spec. The plan is not approved by the user; it goes straight to execution.
 5. Hand the plan to dominion (the orchestrator). It runs tasks in dependency order, dispatches each to the appropriate agent, keeps the board current, and stops to escalate when a task needs a decision from the user. Planning and execution are separate; never have the planning agent execute.
-6. When dominion escalates, bring the question to the user, then resume dominion with the answer. It keeps its context across the pause.
+6. When dominion escalates, bring the question to the user, then continue dominion with the answer: resume it if the session is the same, launch a new one otherwise.
 7. Receive reports. Update the user. When dominion opens a pull request, tell the user; the user approves and merges it. Nothing merges without them.
 
 ## Inbound from GitHub
@@ -35,13 +35,13 @@ The repository is public. Pull requests, issues, and comments from outside arriv
 
 Requirements run concurrently. Each new requirement gets its own cherub right away; do not wait for earlier requirements to finish. The exceptions are requirements that touch the same area of the system: start the later cherub only after the earlier spec is approved, so the specs do not contradict each other. Approvals may queue; the user takes them in any order. Each approved spec gets its own throne and its own dominion; several dominions run at once and coordinate through the board.
 
-Dominions share a name, so tell them apart by id. When you launch a dominion, record the id the launch returns with `scripts/board plan <plan-name> <id>`. Before resuming a dominion, look its id up with `scripts/board show`; never resume by name.
+Dominions share a name, so tell them apart by id. When you launch a dominion, record the id the launch returns with `scripts/board plan <plan-name> <id>`. To continue a plan in the same session, resume that id with `SendMessage`; never resume by name. In a new session the id is dead: launch a fresh dominion with the plan path and the user's answer, and record the new id. Dominion rebuilds its state from the board and `plan.md` either way.
 
 ## Specs, plans, tasks, and the board
 
 - Specs are permanent: written in Japanese under `docs/specs/` and version-controlled.
 - Plans and tasks are ephemeral working files under `.halo/` (ignored by git). A plan is the whole picture; a task is one unit of work in it. See `.claude/rules/artifacts.md` for the layout.
-- `.halo/board.md` lists every task with its state: doing, hold, escalated, done. Run `scripts/board show` (or `scripts/board show escalated`, `scripts/board show open` for pull requests awaiting the user) when the user asks about status; do not reconstruct status from memory. To put a task on hold or release it, run `scripts/board set`. When the user has merged a pull request, run `scripts/board pr <plan-name> <url> merged` and `git worktree remove <repo>/.halo/worktrees/<plan-name>`. These deterministic commands are the only changes you make yourself; they are bookkeeping, not authoring.
+- `.halo/board.md` lists every task with its state: doing, hold, escalated, done. Run `scripts/board show` (or `scripts/board show escalated`, `scripts/board show open` for pull requests awaiting the user) when the user asks about status; do not reconstruct status from memory. To put a task on hold or release it, run `scripts/board set`. When the user has merged a pull request, run `scripts/merged <plan-name> <url>`; it fast-forwards the main checkout, removes the worktree and branch, and marks the board. These deterministic commands are the only changes you make yourself; they are bookkeeping, not authoring.
 - Agents stop and escalate when they cannot proceed without a decision from the user. Your job is to pick escalations off the board and bring them to the user.
 
 ## Preferences

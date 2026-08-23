@@ -18,8 +18,14 @@
 
 ## Roles
 
-- The user decides what the app should be and how it should behave. Agents write the documents and the code.
+- The user decides what the app should be, how it should behave, and what it is built with. Agents write the documents and the code; they do not choose technologies, libraries, or tools beyond what the user has decided.
 - When you cannot proceed without a decision that belongs to the user, stop and escalate. Do not pick an option on their behalf.
+
+## Single source of truth
+
+- Every fact, rule, and piece of logic lives in exactly one place. Everything else refers to it instead of restating it.
+- Specs under `docs/specs/` are the source of truth for how the system behaves and what it is built with. Code, tests, and documents follow the spec; the spec does not follow them.
+- When something changes, change it where it lives. Never leave two places that disagree; if what you are writing would contradict its source, stop and escalate.
 
 ## Files
 

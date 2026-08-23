@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Bookkeeping after the user merges a plan's pull request. Deterministic.
+#
+# Usage: scripts/merged <plan-name> <pr-url>
+#
+# 1. fetch origin/main
+# 2. remove untracked files under docs/specs/ whose content is identical
+#    to the copy now on origin/main (the spec this plan carried)
+# 3. fast-forward the main checkout
+# 4. remove the plan worktree and branch
+# 5. mark the pull request merged on the board
+set -euo pipefail
+
+plan="${1:?plan name}"
+url="${2:?pull request url}"
+root="$(dirname "$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir)")"
+cd "$root"
+
+git fetch origin main
+
+git ls-files --others --exclude-standard -- docs/specs | while read -r f; do
+  if git cat-file -e "origin/main:$f" 2>/dev/null \
+     && git show "origin/main:$f" | cmp -s - "$f"; then
+    rm -- "$f"
+    echo "removed untracked $f (identical on origin/main)"
+  fi
+done
+
+git pull --ff-only origin main
+
+wt="$root/.halo/worktrees/$plan"
+if [ -d "$wt" ]; then
+  git worktree remove --force "$wt"
+  echo "removed worktree $wt"
+fi
+if git show-ref --verify --quiet "refs/heads/plan/$plan"; then
+  git branch -D "plan/$plan"
+  echo "deleted branch plan/$plan"
+fi
+
+"$root/scripts/board" pr "$plan" "$url" merged
