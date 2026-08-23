@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Create a resolution task for a plan: a task file that tells one executing
+# agent to make the plan worktree satisfy the spec again after a merge, either
+# by resolving conflict markers or by fixing a test run that fails after a
+# clean merge. Dominion cannot write files, so this script writes the task.
+#
+# Usage: resolve <plan> <kind> <title> [file ...]  < description
+#   kind   : test | code | doc  (which agent resolves: virtue | power | principality)
+#   title  : short slug, used in the task file name
+#   file   : paths (relative to the plan worktree) the agent may edit; default:
+#            the currently conflicting files of that kind
+#   stdin  : free text appended to the task (for example the failing test output)
+# Prints the task file path and registers the task on the board.
+source "$(dirname "$0")/lib.sh"
+
+plan="${1:?plan name}"; kind="${2:?kind: test|code|doc}"; title="${3:?title}"; shift 3
+pwt="$(plan_wt "$plan")"; pdir="$(plan_dir "$plan")"
+case "$kind" in
+  test) agent=virtue ;; code) agent=power ;; doc) agent=principality ;;
+  *) die "unknown kind $kind" ;;
+esac
+[ -d "$pdir/tasks" ] || die "$pdir/tasks does not exist"
+
+files=("$@")
+if [ ${#files[@]} -eq 0 ]; then
+  mapfile -t files < <(conflicted "$pwt")
+fi
+
+n=$(( $(ls "$pdir/tasks" | wc -l) + 1 ))
+task="$(printf '%02d-resolve-%s' "$n" "$title")"
+out="$pdir/tasks/$task.md"
+spec="$(sed -n 's/^spec: *//p' "$pdir/plan.md" | head -1)"
+
+{
+  echo "# Resolve: $title"
+  echo
+  echo "agent: $agent"
+  echo "working directory: $pwt"
+  echo "spec: ${spec:-see plan.md}"
+  echo
+  echo "## What to do"
+  echo
+  echo "A merge into the plan branch left the plan worktree not satisfying the spec."
+  echo "Make it satisfy the spec again. Edit only the files listed below. Do not commit."
+  echo "If a file contains conflict markers (<<<<<<<, =======, >>>>>>>), both sides were"
+  echo "written to satisfy an approved spec; keep what each side needs and remove the markers."
+  if [ "$kind" = test ]; then
+    echo "Tests must check only what the spec states; a test that fixes a choice the spec"
+    echo "does not make is wrong and is corrected here."
+  else
+    echo "Never edit a test file."
+  fi
+  echo
+  echo "## Files"
+  echo
+  for f in "${files[@]}"; do echo "- $f"; done
+  echo
+  echo "## Acceptance"
+  echo
+  echo "- No conflict markers remain in the files above."
+  echo "- The tests in the plan worktree pass (dominion re-runs them)."
+  echo
+  echo "## Context"
+  echo
+  cat
+} > "$out"
+
+"$here/board" add "$plan" "$task" "resolution ($kind)"
+echo "$out"

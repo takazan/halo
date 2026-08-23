@@ -1,41 +1,28 @@
 #!/usr/bin/env bash
 # Bookkeeping after the user merges a plan's pull request. Deterministic.
 #
-# Usage: scripts/merged <plan-name> <pr-url>
+# Usage: merged <plan> <pr-url>
 #
-# 1. fetch origin/main
-# 2. remove untracked files under docs/specs/ whose content is identical
-#    to the copy now on origin/main (the spec this plan carried)
-# 3. fast-forward the main checkout
-# 4. remove the plan worktree and branch
-# 5. mark the pull request merged on the board
-set -euo pipefail
+# 1. fetch origin/main and fast-forward the main checkout
+# 2. remove the plan's task worktrees, plan worktree, and their branches
+# 3. mark the pull request merged on the board
+# Fails without changing anything if the main checkout cannot fast-forward
+# (local commits on main that are not on origin).
+source "$(dirname "$0")/lib.sh"
 
-plan="${1:?plan name}"
-url="${2:?pull request url}"
-root="$(dirname "$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir)")"
-cd "$root"
+plan="${1:?plan name}"; url="${2:?pull request url}"
 
-git fetch origin main
+git -C "$root" fetch -q origin main
+git -C "$root" merge-base --is-ancestor HEAD origin/main \
+  || die "main checkout has commits not on origin/main; cannot fast-forward"
+git -C "$root" merge -q --ff-only origin/main
 
-git ls-files --others --exclude-standard -- docs/specs | while read -r f; do
-  if git cat-file -e "origin/main:$f" 2>/dev/null \
-     && git show "origin/main:$f" | cmp -s - "$f"; then
-    rm -- "$f"
-    echo "removed untracked $f (identical on origin/main)"
-  fi
+for wt in "$root/.halo/worktrees/$plan/tasks"/* "$(plan_wt "$plan")"; do
+  [ -d "$wt" ] || continue
+  git -C "$root" worktree remove --force "$wt" && echo "removed worktree $wt"
 done
+rmdir -p "$root/.halo/worktrees/$plan/tasks" 2>/dev/null || true
+git -C "$root" for-each-ref --format='%(refname:short)' "refs/heads/task/$plan/" "refs/heads/$(plan_branch "$plan")" \
+  | while read -r b; do git -C "$root" branch -q -D "$b" && echo "deleted branch $b"; done
 
-git pull --ff-only origin main
-
-wt="$root/.halo/worktrees/$plan"
-if [ -d "$wt" ]; then
-  git worktree remove --force "$wt"
-  echo "removed worktree $wt"
-fi
-if git show-ref --verify --quiet "refs/heads/plan/$plan"; then
-  git branch -D "plan/$plan"
-  echo "deleted branch plan/$plan"
-fi
-
-"$root/scripts/board" pr "$plan" "$url" merged
+"$here/board" pr "$plan" "$url" merged

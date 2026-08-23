@@ -7,7 +7,6 @@ Usage:
   board add  <plan> <task> [note]          add a task row with empty state
   board set  <plan> <task> <state> [note]  set task state (and replace note if given)
   board pr   <plan> <url> <state> [note]   add or update the PR row for a plan
-  board plan <plan> <dominion-id> [note]   record which dominion runs a plan
   board show [state]                        print the board, optionally one state
   board path                                print the board path
 
@@ -39,14 +38,13 @@ ROOT = repo_root()
 BOARD = os.path.join(ROOT, ".halo", "board.md")
 HEADER = ["| state | plan | task | note |", "|---|---|---|---|"]
 PR_HEADER = ["| state | plan | pr | note |", "|---|---|---|---|"]
-PLAN_HEADER = ["| plan | dominion | note |", "|---|---|---|"]
 
 
 def load():
-    """Return (task_rows, pr_rows, plan_rows)."""
-    tasks, prs, plans = [], [], []
+    """Return (task_rows, pr_rows)."""
+    tasks, prs = [], []
     if not os.path.exists(BOARD):
-        return tasks, prs, plans
+        return tasks, prs
     target, width = tasks, 4
     with open(BOARD, encoding="utf-8") as f:
         for line in f:
@@ -54,19 +52,16 @@ def load():
             if line == "## Pull requests":
                 target, width = prs, 4
                 continue
-            if line == "## Plans":
-                target, width = plans, 3
-                continue
-            if not line.startswith("|") or line in HEADER or line in PR_HEADER or line in PLAN_HEADER:
+            if not line.startswith("|") or line in HEADER or line in PR_HEADER:
                 continue
             cells = [c.strip() for c in line.strip("|").split("|")]
             if len(cells) != width:
                 continue
             target.append(cells)
-    return tasks, prs, plans
+    return tasks, prs
 
 
-def save(tasks, prs, plans):
+def save(tasks, prs):
     os.makedirs(os.path.dirname(BOARD), exist_ok=True)
     tmp = BOARD + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -77,10 +72,6 @@ def save(tasks, prs, plans):
         f.write("\n## Pull requests\n\n")
         f.write("\n".join(PR_HEADER) + "\n")
         for r in prs:
-            f.write("| " + " | ".join(r) + " |\n")
-        f.write("\n## Plans\n\n")
-        f.write("\n".join(PLAN_HEADER) + "\n")
-        for r in plans:
             f.write("| " + " | ".join(r) + " |\n")
     os.replace(tmp, BOARD)
 
@@ -98,11 +89,11 @@ def clean(s):
 
 def cmd_add(plan, task, note=""):
     def go():
-        tasks, prs, plans = load()
+        tasks, prs = load()
         if any(r[1] == plan and r[2] == task for r in tasks):
             sys.exit(f"error: {plan}/{task} already on board")
         tasks.append(["", clean(plan), clean(task), clean(note)])
-        save(tasks, prs, plans)
+        save(tasks, prs)
     locked(go)
 
 
@@ -111,13 +102,13 @@ def cmd_set(plan, task, state, note=None):
         sys.exit(f"error: unknown state {state!r}; use one of {sorted(STATES)}")
 
     def go():
-        tasks, prs, plans = load()
+        tasks, prs = load()
         for r in tasks:
             if r[1] == plan and r[2] == task:
                 r[0] = state
                 if note is not None:
                     r[3] = clean(note)
-                save(tasks, prs, plans)
+                save(tasks, prs)
                 return
         sys.exit(f"error: {plan}/{task} not on board")
     locked(go)
@@ -128,36 +119,23 @@ def cmd_pr(plan, url, state, note=None):
         sys.exit(f"error: unknown PR state {state!r}; use one of {sorted(PR_STATES)}")
 
     def go():
-        tasks, prs, plans = load()
+        tasks, prs = load()
         for r in prs:
             if r[1] == plan and r[2] == url:
                 r[0] = state
                 if note is not None:
                     r[3] = clean(note)
-                save(tasks, prs, plans)
+                save(tasks, prs)
                 return
         prs.append([state, clean(plan), clean(url), clean(note or "")])
-        save(tasks, prs, plans)
+        save(tasks, prs)
     locked(go)
 
 
-def cmd_plan(plan, dominion, note=None):
-    def go():
-        tasks, prs, plans = load()
-        for r in plans:
-            if r[0] == plan:
-                r[1] = clean(dominion)
-                if note is not None:
-                    r[2] = clean(note)
-                save(tasks, prs, plans)
-                return
-        plans.append([clean(plan), clean(dominion), clean(note or "")])
-        save(tasks, prs, plans)
-    locked(go)
 
 
 def cmd_show(state=None):
-    tasks, prs, plans = load()
+    tasks, prs = load()
     if state is not None:
         tasks = [r for r in tasks if r[0] == state]
         prs = [r for r in prs if r[0] == state]
@@ -169,11 +147,6 @@ def cmd_show(state=None):
     print("\n".join(PR_HEADER))
     for r in prs:
         print("| " + " | ".join(r) + " |")
-    if state is None:
-        print("\n## Plans\n")
-        print("\n".join(PLAN_HEADER))
-        for r in plans:
-            print("| " + " | ".join(r) + " |")
 
 
 def main(argv):
@@ -187,8 +160,6 @@ def main(argv):
             cmd_set(*args)
         elif cmd == "pr" and 3 <= len(args) <= 4:
             cmd_pr(*args)
-        elif cmd == "plan" and 2 <= len(args) <= 3:
-            cmd_plan(*args)
         elif cmd == "show" and len(args) <= 1:
             cmd_show(*args)
         elif cmd == "path" and not args:

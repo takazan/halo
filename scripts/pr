@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Push the plan branch and open its pull request against main.
+#
+# Usage: pr <plan> <title> < body
+#   stdin: the pull request description (Japanese, names the spec)
+# Prints the PR url and registers it on the board as open.
+source "$(dirname "$0")/lib.sh"
+
+plan="${1:?plan name}"; title="${2:?title}"
+pwt="$(plan_wt "$plan")"; br="$(plan_branch "$plan")"
+[ -d "$pwt" ] || die "plan worktree $pwt does not exist"
+[ -n "$(conflicted "$pwt")" ] && die "plan worktree is mid-merge"
+git -C "$pwt" diff --quiet && git -C "$pwt" diff --cached --quiet || die "plan worktree has uncommitted changes"
+
+body="$(cat)"
+git -C "$pwt" push -q -u origin "$br"
+url="$(gh pr create --repo "$(git -C "$root" remote get-url origin)" --base main --head "$br" --title "$title" --body "$body")"
+"$here/board" pr "$plan" "$url" open
+echo "$url"

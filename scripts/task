@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Task worktree lifecycle. Each task runs on its own branch off the plan branch.
+#
+# Usage:
+#   task start  <plan> <task>            create task/<plan>/<task> from plan/<plan>
+#                                        and its worktree; no-op if it exists
+#   task finish <plan> <task> <message>  commit everything in the task worktree,
+#                                        merge the task branch into the plan branch,
+#                                        remove the task worktree and branch.
+#                                        Exit 2 on merge conflict: the plan worktree
+#                                        is left mid-merge with the conflicting files
+#                                        listed on stdout; resolve, run `merge continue`,
+#                                        then run `task finish` again to clean up.
+#   task path   <plan> <task>            print the task worktree path
+source "$(dirname "$0")/lib.sh"
+
+cmd="${1:?usage: task start|finish|path <plan> <task> [message]}"
+plan="${2:?plan name}"; task="${3:?task name}"
+pwt="$(plan_wt "$plan")"; twt="$(task_wt "$plan" "$task")"
+pbr="$(plan_branch "$plan")"; tbr="$(task_branch "$plan" "$task")"
+
+case "$cmd" in
+  start)
+    [ -d "$pwt" ] || die "plan worktree $pwt does not exist; run plan start"
+    if [ -d "$twt" ]; then echo "$twt"; exit 0; fi
+    mkdir -p "$(dirname "$twt")"
+    if branch_exists "$tbr"; then
+      git -C "$root" worktree add -q "$twt" "$tbr"
+    else
+      git -C "$root" worktree add -q "$twt" -b "$tbr" "$pbr"
+    fi
+    echo "$twt"
+    ;;
+  finish)
+    msg="${4:?commit message}"
+    [ -n "$(conflicted "$pwt")" ] && die "plan worktree is mid-merge; run merge continue first"
+    if [ -d "$twt" ]; then
+      git -C "$twt" add -A
+      if ! git -C "$twt" diff --cached --quiet; then
+        git -C "$twt" commit -q -m "$msg"
+      fi
+    fi
+    if ! git -C "$root" merge-base --is-ancestor "$tbr" "$pbr"; then
+      if ! git -C "$pwt" merge -q --no-edit "$tbr" >/dev/null 2>&1; then
+        echo "conflict merging $tbr into $pbr; conflicting files:"
+        conflicted "$pwt"
+        exit 2
+      fi
+    fi
+    [ -d "$twt" ] && git -C "$root" worktree remove --force "$twt"
+    branch_exists "$tbr" && git -C "$root" branch -q -D "$tbr"
+    git -C "$pwt" log --oneline -1
+    ;;
+  path) echo "$twt" ;;
+  *) die "unknown command $cmd" ;;
+esac

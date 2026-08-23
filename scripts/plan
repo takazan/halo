@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Plan worktree lifecycle.
+#
+# Usage:
+#   plan start <name>     create branch plan/<name> from origin/main and its worktree
+#                         (.halo/worktrees/<name>/plan); no-op if it already exists
+#   plan approve <name>   commit docs/specs/<name>.md in the plan worktree as the
+#                         first commit of the plan
+#   plan path <name>      print the plan worktree path
+source "$(dirname "$0")/lib.sh"
+
+cmd="${1:?usage: plan start|approve|path <name>}"; name="${2:?plan name}"
+wt="$(plan_wt "$name")"; br="$(plan_branch "$name")"
+
+case "$cmd" in
+  start)
+    if [ -d "$wt" ]; then echo "$wt"; exit 0; fi
+    git -C "$root" fetch -q origin main
+    mkdir -p "$(dirname "$wt")"
+    if branch_exists "$br"; then
+      git -C "$root" worktree add -q "$wt" "$br"
+    else
+      git -C "$root" worktree add -q "$wt" -b "$br" origin/main
+    fi
+    echo "$wt"
+    ;;
+  approve)
+    spec="docs/specs/$name.md"
+    [ -f "$wt/$spec" ] || die "$wt/$spec not found; cherub writes the spec there"
+    git -C "$wt" add -- "$spec"
+    git -C "$wt" diff --cached --quiet && die "nothing to commit: $spec is already committed"
+    git -C "$wt" commit -q -m "Add spec $name"
+    git -C "$wt" log --oneline -1
+    ;;
+  path) echo "$wt" ;;
+  *) die "unknown command $cmd" ;;
+esac

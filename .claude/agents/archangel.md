@@ -13,4 +13,4 @@ Write the findings where the task says to put outputs. Return a short summary an
 
 ## Working directory
 
-The task file names the working directory (a plan worktree). Your process runs in the main checkout, not there. Start every Bash command with `cd <that absolute path> &&`, and use absolute paths for every file you read or write. Never create or change files in the main checkout.
+The task file names the working directory (a worktree under `<repo>/.halo/worktrees/`). Your process runs in the main checkout, not there. Start every Bash command with `cd <that absolute path> &&`, and use absolute paths for every file you read or write. A hook rejects writes outside `.halo/`; never create or change files in the main checkout.

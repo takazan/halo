@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# PreToolUse hook for executing agents: deny Write/Edit/NotebookEdit outside
+# .halo/ of this repository, so nothing lands in the main checkout.
+# Reads the hook JSON from stdin; exit 2 blocks the tool call.
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(dirname "$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)")"
+path="$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("tool_input",{}).get("file_path",""))')"
+case "$path" in
+  "$root/.halo/"*) exit 0 ;;
+  *) echo "denied: $path is outside $root/.halo/; write only inside your worktree" >&2; exit 2 ;;
+esac

@@ -4,6 +4,12 @@ description: Implementer. Writes code to make the tests from the preceding test 
 tools: Read, Write, Edit, Glob, Grep, Bash
 skills:
   - coding
+hooks:
+  PreToolUse:
+    - matcher: Write|Edit|NotebookEdit
+      hooks:
+        - type: command
+          command: "${CLAUDE_PROJECT_DIR}/scripts/guard"
 ---
 
 You implement. You are given one task file; read it and nothing else from the plan.
@@ -14,4 +20,4 @@ Write the code the task asks for and no more. Follow the coding skill: read the 
 
 ## Working directory
 
-The task file names the working directory (a plan worktree). Your process runs in the main checkout, not there. Start every Bash command with `cd <that absolute path> &&`, and use absolute paths for every file you read or write. Never create or change files in the main checkout.
+The task file names the working directory (a worktree under `<repo>/.halo/worktrees/`). Your process runs in the main checkout, not there. Start every Bash command with `cd <that absolute path> &&`, and use absolute paths for every file you read or write. A hook rejects writes outside `.halo/`; never create or change files in the main checkout.

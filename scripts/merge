@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Merge a ref into the plan branch, and finish a conflicted merge.
+#
+# Usage:
+#   merge <plan> <ref>       merge <ref> (origin/main, plan/<other>) into plan/<plan>.
+#                            origin/main is fetched first. Exit 2 on conflict with
+#                            the conflicting files listed on stdout; the plan
+#                            worktree is left mid-merge.
+#   merge continue <plan>    after the conflicting files are resolved: refuse if
+#                            markers remain, else stage them and commit the merge.
+#   merge status <plan>      list conflicting files, or nothing if not mid-merge
+source "$(dirname "$0")/lib.sh"
+
+markers() { grep -lE '^(<<<<<<<|=======|>>>>>>>)( |$)' "$@" 2>/dev/null || true; }
+
+case "${1:?usage: merge <plan> <ref> | merge continue|status <plan>}" in
+  continue)
+    plan="${2:?plan name}"; pwt="$(plan_wt "$plan")"
+    files="$(conflicted "$pwt")"
+    [ -n "$files" ] || die "no merge in progress in $pwt"
+    left="$(cd "$pwt" && markers $files)"
+    [ -z "$left" ] || die "conflict markers remain in: $(echo $left)"
+    (cd "$pwt" && echo "$files" | xargs git add --)
+    git -C "$pwt" commit -q --no-edit
+    git -C "$pwt" log --oneline -1
+    ;;
+  status)
+    plan="${2:?plan name}"; conflicted "$(plan_wt "$plan")"
+    ;;
+  *)
+    plan="$1"; ref="${2:?ref to merge}"; pwt="$(plan_wt "$plan")"
+    [ -d "$pwt" ] || die "plan worktree $pwt does not exist"
+    [ -n "$(conflicted "$pwt")" ] && die "plan worktree is mid-merge; run merge continue first"
+    [ "$ref" = origin/main ] && git -C "$root" fetch -q origin main
+    if ! git -C "$pwt" merge -q --no-edit "$ref" >/dev/null 2>&1; then
+      echo "conflict merging $ref into $(plan_branch "$plan"); conflicting files:"
+      conflicted "$pwt"
+      exit 2
+    fi
+    git -C "$pwt" log --oneline -1
+    ;;
+esac
