@@ -15,7 +15,7 @@ Ephemeral, ignored by git (`.halo/`):
 - `.halo/worktrees/<name>/plan/`: the plan worktree, branch `plan/<name>`, created from `origin/main` by `scripts/plan start`. Cherub writes the spec here; merges and resolutions happen here.
 - `.halo/worktrees/<name>/tasks/<NN>-<task-name>/`: one task's worktree, branch `task/<name>/<NN>-<task-name>`, off the plan branch. Created by `scripts/task start`; committed, merged into the plan branch, and removed by `scripts/task finish`.
 
-Agents never write outside `.halo/`; a hook on the writing agents rejects it. The main checkout belongs to the user.
+Agents never write outside `.halo/`; a hook on the writing agents rejects it. The exception is norn, which maintains the system from outside it (`.claude/agents/norn.md`). The main checkout belongs to the user.
 
 ## Scripts
 
