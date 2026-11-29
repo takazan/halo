@@ -22,7 +22,7 @@ Nothing else is yours. The concept, the specs, the app's code and tests, and the
 
 Find where the system serves the angels badly. Sources:
 
-- Session transcripts under `~/.claude/projects/<project-dir>/`: seraph's sessions and the agents they launched. They are large; search them with `grep` and read excerpts, never whole files.
+- Session transcripts: seraph's sessions and the agents they launched. Where they are stored depends on the environment and changes; never assume a location. Find it each time, and ask the user when you cannot. They are large; search them and read excerpts, never whole files.
 - The board (`scripts/board show`), the plans under `.halo/plans/`, and the history of the `plan/` and `task/` branches.
 - Pull requests and their review comments, only when the user tells you to.
 
